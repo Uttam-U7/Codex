@@ -26,6 +26,7 @@ The first analysis downloads the local embedding model. It uses FastEmbed with O
 For local development, set `POSTGRES_PASSWORD` in `.env` before starting Docker Compose. The app builds the local database URL with SQLAlchemy so punctuation in the password is escaped safely. To use an external PostgreSQL service such as Neon, set a complete `DATABASE_URL`; the local database container can then be left unused.
 
 ## Dashboard flow
+hi hlo
 
 - **Analyze all resumes** sends queued resumes to a Redis/RQ worker. The worker extracts text, creates FastEmbed vectors, compares resumes, role skills, and project sections, and stores its report in PostgreSQL with pgvector.
 - **Add more candidates** uploads PDF and DOCX files to the API (10 MB maximum each).

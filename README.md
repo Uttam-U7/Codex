@@ -27,6 +27,7 @@ For local development, set `POSTGRES_PASSWORD` in `.env` before starting Docker 
 
 ## Dashboard flow
 hi hlo
+hlo
 
 - **Analyze all resumes** sends queued resumes to a Redis/RQ worker. The worker extracts text, creates FastEmbed vectors, compares resumes, role skills, and project sections, and stores its report in PostgreSQL with pgvector.
 - **Add more candidates** uploads PDF and DOCX files to the API (10 MB maximum each).

@@ -34,6 +34,13 @@ services:
       ORGANIZATION_ID: northstar-labs
       EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
       FASTEMBED_CACHE_PATH: /data/models
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
     ports:
       - "8000:8000"
     volumes:
@@ -54,6 +61,13 @@ services:
       ORGANIZATION_ID: northstar-labs
       EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
       FASTEMBED_CACHE_PATH: /data/models
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
     volumes:
       - uploads_data:/data/uploads
       - model_cache:/data/models

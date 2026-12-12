@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -47,3 +47,7 @@ class ResumeOut(BaseModel):
 class AnalyzeOut(BaseModel):
     queued: int
     message: str
+
+
+class EmailDraftRequest(BaseModel):
+    interview_date: date | None = None

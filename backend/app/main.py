@@ -10,9 +10,10 @@ from .analysis import analyze_resume
 from .config import settings
 from .database import SessionLocal, get_db, initialize_database
 from .embeddings import embed
+from .email_service import build_email_draft, send_email
 from .models import Job, Resume
 from .queue import analysis_queue
-from .schemas import AnalyzeOut, JobOut, JobUpdate, ResumeOut
+from .schemas import AnalyzeOut, EmailDraftRequest, JobOut, JobUpdate, ResumeOut
 
 DEFAULT_DESCRIPTION = (
     "We’re looking for a curious Software Engineer to join our product team. "
@@ -241,6 +242,44 @@ def candidate_report(resume_id: uuid.UUID, db: Session = Depends(get_db)):
         "scoring_method": "40% resume semantic similarity, 35% listed role skill coverage, 25% project section semantic similarity.",
         "review_note": "This is a relevance estimate, not a probability of hiring success. Review resume evidence and apply consistent human judgment.",
     }
+
+
+@app.post("/api/candidates/{resume_id}/email-draft")
+def candidate_email_draft(resume_id: uuid.UUID, payload: EmailDraftRequest, db: Session = Depends(get_db)):
+    resume = db.scalar(select(Resume).where(
+        Resume.id == resume_id,
+        Resume.organization_id == settings.organization_id,
+    ))
+    if resume is None:
+        raise HTTPException(status_code=404, detail="Candidate not found.")
+    try:
+        draft = build_email_draft(resume, payload.interview_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {**draft, "email_configured": settings.smtp_configured}
+
+
+@app.post("/api/candidates/{resume_id}/send-email")
+def send_candidate_email(resume_id: uuid.UUID, payload: EmailDraftRequest, db: Session = Depends(get_db)):
+    resume = db.scalar(select(Resume).where(
+        Resume.id == resume_id,
+        Resume.organization_id == settings.organization_id,
+    ))
+    if resume is None:
+        raise HTTPException(status_code=404, detail="Candidate not found.")
+    if not settings.smtp_configured:
+        raise HTTPException(status_code=503, detail="Email delivery is not configured. Add SMTP settings to the environment.")
+    try:
+        draft = build_email_draft(resume, payload.interview_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if draft["action"] == "interview" and payload.interview_date is None:
+        raise HTTPException(status_code=422, detail="Select an interview date before sending the invitation.")
+    try:
+        send_email(draft["to"], draft["subject"], draft["body"])
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="The email provider could not send the message. Check SMTP settings and server logs.") from exc
+    return {"status": "sent", "to": draft["to"], "action": draft["action"], "message": "Email sent successfully."}
 
 
 @app.delete("/api/candidates/{resume_id}", status_code=204)

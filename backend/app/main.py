@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
@@ -13,7 +14,7 @@ from .embeddings import embed
 from .email_service import build_email_draft, send_email
 from .models import Job, Resume
 from .queue import analysis_queue
-from .schemas import AnalyzeOut, EmailDraftRequest, JobOut, JobUpdate, ResumeOut
+from .schemas import AnalyzeOut, EmailBatchRequest, EmailDraftRequest, JobOut, JobUpdate, ResumeOut
 
 DEFAULT_DESCRIPTION = (
     "We’re looking for a curious Software Engineer to join our product team. "
@@ -77,6 +78,8 @@ def to_resume_out(resume: Resume) -> ResumeOut:
         error_message=resume.error_message,
         analyzed_at=resume.analyzed_at,
         created_at=resume.created_at,
+        email_sent_at=resume.email_sent_at,
+        email_action=resume.email_action,
     )
 
 @app.get("/")
@@ -244,6 +247,66 @@ def candidate_report(resume_id: uuid.UUID, db: Session = Depends(get_db)):
     }
 
 
+@app.get("/api/email/status")
+def email_status():
+    return {"configured": settings.smtp_configured}
+
+
+@app.post("/api/candidates/send-email-batch")
+def send_candidate_email_batch(payload: EmailBatchRequest, db: Session = Depends(get_db)):
+    if not settings.smtp_configured:
+        raise HTTPException(status_code=503, detail="Email delivery is not configured. Add SMTP settings to the environment.")
+
+    resume_ids = list(dict.fromkeys(payload.resume_ids))
+    resumes = db.scalars(select(Resume).where(
+        Resume.id.in_(resume_ids),
+        Resume.organization_id == settings.organization_id,
+    )).all()
+    resume_by_id = {resume.id: resume for resume in resumes}
+
+    # Validate every interview invitation before sending anything, preventing a
+    # partially sent batch just because its shared date was omitted.
+    interview_candidates = [
+        resume for resume in resumes
+        if resume.status == "completed" and resume.score is not None
+        and resume.score >= 85 and resume.email and not resume.email_sent_at
+    ]
+    if interview_candidates and payload.interview_date is None:
+        raise HTTPException(status_code=422, detail="Select an interview date before sending the batch. At least one candidate qualifies for an interview.")
+
+    results = []
+    for resume_id in resume_ids:
+        resume = resume_by_id.get(resume_id)
+        if resume is None:
+            results.append({"id": str(resume_id), "status": "skipped", "reason": "Candidate not found."})
+            continue
+        if resume.status != "completed" or resume.score is None:
+            results.append({"id": str(resume.id), "name": resume.candidate_name, "status": "skipped", "reason": "Analysis is not complete."})
+            continue
+        if not resume.email:
+            results.append({"id": str(resume.id), "name": resume.candidate_name, "status": "skipped", "reason": "No email address found in resume."})
+            continue
+        if resume.email_sent_at:
+            results.append({"id": str(resume.id), "name": resume.candidate_name, "status": "skipped", "reason": "An email was already sent."})
+            continue
+        try:
+            draft = build_email_draft(resume, payload.interview_date)
+            send_email(draft["to"], draft["subject"], draft["body"])
+            resume.email_sent_at = datetime.now(timezone.utc)
+            resume.email_action = draft["action"]
+            db.commit()
+            results.append({"id": str(resume.id), "name": resume.candidate_name, "to": draft["to"], "action": draft["action"], "status": "sent"})
+        except Exception:
+            results.append({"id": str(resume.id), "name": resume.candidate_name, "to": resume.email, "status": "failed", "reason": "Email provider could not send this message."})
+
+    return {
+        "sent": sum(item["status"] == "sent" for item in results),
+        "skipped": sum(item["status"] == "skipped" for item in results),
+        "failed": sum(item["status"] == "failed" for item in results),
+        "results": results,
+    }
+
+
 @app.post("/api/candidates/{resume_id}/email-draft")
 def candidate_email_draft(resume_id: uuid.UUID, payload: EmailDraftRequest, db: Session = Depends(get_db)):
     resume = db.scalar(select(Resume).where(
@@ -269,6 +332,8 @@ def send_candidate_email(resume_id: uuid.UUID, payload: EmailDraftRequest, db: S
         raise HTTPException(status_code=404, detail="Candidate not found.")
     if not settings.smtp_configured:
         raise HTTPException(status_code=503, detail="Email delivery is not configured. Add SMTP settings to the environment.")
+    if resume.email_sent_at:
+        raise HTTPException(status_code=409, detail="An email has already been sent to this candidate.")
     try:
         draft = build_email_draft(resume, payload.interview_date)
     except ValueError as exc:
@@ -277,6 +342,9 @@ def send_candidate_email(resume_id: uuid.UUID, payload: EmailDraftRequest, db: S
         raise HTTPException(status_code=422, detail="Select an interview date before sending the invitation.")
     try:
         send_email(draft["to"], draft["subject"], draft["body"])
+        resume.email_sent_at = datetime.now(timezone.utc)
+        resume.email_action = draft["action"]
+        db.commit()
     except Exception as exc:
         raise HTTPException(status_code=502, detail="The email provider could not send the message. Check SMTP settings and server logs.") from exc
     return {"status": "sent", "to": draft["to"], "action": draft["action"], "message": "Email sent successfully."}

@@ -42,6 +42,8 @@ class ResumeOut(BaseModel):
     error_message: str | None
     analyzed_at: datetime | None
     created_at: datetime
+    email_sent_at: datetime | None
+    email_action: str | None
 
 
 class AnalyzeOut(BaseModel):
@@ -50,4 +52,9 @@ class AnalyzeOut(BaseModel):
 
 
 class EmailDraftRequest(BaseModel):
+    interview_date: date | None = None
+
+
+class EmailBatchRequest(BaseModel):
+    resume_ids: list[UUID] = Field(min_length=1, max_length=500)
     interview_date: date | None = None

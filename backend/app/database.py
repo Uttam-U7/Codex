@@ -17,6 +17,8 @@ def initialize_database() -> None:
     with engine.begin() as connection:
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         Base.metadata.create_all(connection)
+        connection.execute(text("ALTER TABLE resumes ADD COLUMN IF NOT EXISTS email_sent_at TIMESTAMPTZ"))
+        connection.execute(text("ALTER TABLE resumes ADD COLUMN IF NOT EXISTS email_action VARCHAR(24)"))
 
 
 def get_db():

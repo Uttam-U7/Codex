@@ -54,5 +54,7 @@ class Resume(Base):
     status: Mapped[str] = mapped_column(String(24), default="queued", index=True)
     error_message: Mapped[str | None] = mapped_column(Text)
     analyzed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_action: Mapped[str | None] = mapped_column(String(24))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     job: Mapped[Job] = relationship(back_populates="resumes")

@@ -2,3 +2,18 @@
 @media(min-width:1500px){.page-content{padding-left:44px;padding-right:44px}.content-grid{grid-template-columns:minmax(0,1fr) 315px}.page-heading h1{font-size:30px}.candidate-toolbar{padding-left:18px;padding-right:18px}.stat-card{height:111px}.detail-body{padding:15px 17px}}@media(max-width:1150px){.sidebar{width:205px}.main{margin-left:205px}.page-content{padding-left:23px;padding-right:23px}.topbar{padding:0 23px}.content-grid{grid-template-columns:minmax(0,1fr) 258px}.stat-grid{gap:8px}.stat-card{padding-left:10px;padding-right:10px}.tabs{gap:8px}.candidate-toolbar{padding:0 10px}.search-box{width:125px}.skill-chip{padding:4px}.table-footer{padding-left:10px;padding-right:9px}.view-all{margin-left:2px}}
 .status-pill.failed{color:#a94b4b;background:#faeded}.status-pill.failed>span{background:#d46f6f}
 .email-action-block{display:grid;gap:6px}.email-action-block>small{font-size:8px;color:#a56f57;text-align:center}.email-preview{min-height:165px;white-space:pre-wrap;background:#fafafd!important;color:#515666!important;line-height:1.55}.email-config-note,.email-error{font-size:9px;line-height:1.5;padding:9px 10px;border-radius:6px;margin-top:4px}.email-config-note{background:#fff7e8;border:1px solid #f3e7cb;color:#87672e}.email-error{background:#fff0f0;border:1px solid #f2dada;color:#a84848}.field-label input[readonly],.field-label textarea[readonly]{cursor:default}
+
+.email-bulk-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0}.email-bulk-counts>div{display:grid;gap:4px;padding:10px 9px;background:#f8f7fc;border:1px solid #eeedf5;border-radius:7px}.email-bulk-counts strong{font:700 18px Manrope,sans-serif;color:#5f50c4}.email-bulk-counts span{font-size:8px;line-height:1.3;color:#858a98}.bulk-recipient-heading{font-size:8px;letter-spacing:.7px;color:#8b8f9b;font-weight:700;margin:12px 0 6px}.bulk-recipient-list{max-height:155px;overflow:auto;border:1px solid #eff0f4;border-radius:6px;padding:0 9px}.bulk-recipient-list>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f2f5;font-size:9px;color:#535867}.bulk-recipient-list>div:last-child{border-bottom:0}.bulk-recipient-list small{font-size:8px;color:#9398a5;text-align:right}
+
+.bulk-status.sent{color:#37896d}.bulk-status.skipped{color:#a0783d}.bulk-status.failed{color:#b34d4d}
+
+/* Higher contrast text for easier reading */
+body{color:#20222c}
+p,small,.subtitle,.top-date,.role-meta,.profile-id p,.profile-meta span,.stat-foot,.candidate-name small,.match-cell small,.skill-label,.modal-sub,.report-note,.footnote,.plan-card small,.workspace-copy small,.user-copy small,.table-footer,.table-footer span,.date-cell,.candidate-toolbar .tabs button,.bulk-recipient-list small{color:#565c6a}
+th,.eyebrow,.detail-eyebrow,.section-title,.side-label,.bulk-recipient-heading,.field-label{color:#4b505d}
+.search-box input::placeholder,.field-label input::placeholder,.field-label textarea::placeholder{color:#656b79}
+.muted-dash,.score-wait,.muted{color:#606675}
+.nav-item,.pipeline-item,.help-button,.secondary-button,.filter-wrap select,.filter-button,.resume-button,.report-link,.view-all{color:#414653}
+button:disabled{opacity:.82}
+
+th.rank-col,td.rank-cell{width:54px;min-width:54px;padding-left:8px;padding-right:5px;text-align:center}.rank-number{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:#f0edfd;color:#4e3ab7;font-size:10px;font-weight:800}.rank-pending{color:#606675;font-weight:600}

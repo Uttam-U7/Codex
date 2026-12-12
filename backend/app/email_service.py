@@ -4,6 +4,7 @@ import smtplib
 import ssl
 
 from .config import settings
+from .resume_parser import find_skills
 
 EMAIL_THRESHOLD = 85
 
@@ -61,6 +62,32 @@ def project_recommendations(missing_skills: list[str]) -> list[str]:
         ]
     return ideas
 
+def role_recommendations(resume_text: str, current_role: str) -> list[str]:
+    skills = {skill.casefold() for skill in find_skills(resume_text or "")}
+    role_groups = [
+        ("Frontend Developer", {"react", "angular", "vue", "typescript", "javascript", "html", "css"}),
+        ("Backend / API Developer", {"python", "java", "node.js", "fastapi", "django", "flask", "rest api", "graphql"}),
+        ("Data Analyst / SQL Developer", {"sql", "postgresql", "mongodb", "pandas", "numpy"}),
+        ("Cloud / DevOps Engineer", {"aws", "azure", "gcp", "docker", "kubernetes", "linux", "ci/cd", "github actions"}),
+        ("Machine Learning / NLP Engineer", {"machine learning", "deep learning", "nlp", "tensorflow", "pytorch"}),
+        ("UI/UX or Product Designer", {"figma"}),
+    ]
+    suggestions = []
+    for label, relevant_skills in role_groups:
+        evidence = sorted(skill for skill in skills & relevant_skills)
+        if evidence:
+            suggestions.append(f"{label} (your resume lists {', '.join(evidence[:4])})")
+        if len(suggestions) == 3:
+            break
+    if not suggestions:
+        suggestions = [
+            f"Entry-level {current_role} roles with structured mentoring",
+            "Junior software developer roles where you can demonstrate your strongest coursework or portfolio work",
+            "QA / software testing roles that value careful problem solving and documented project work",
+        ]
+    return suggestions
+
+
 def build_email_draft(resume, interview_date: date | None = None) -> dict:
     if resume.status != "completed" or resume.score is None:
         raise ValueError("Analyze this resume before preparing an email.")
@@ -82,19 +109,23 @@ def build_email_draft(resume, interview_date: date | None = None) -> dict:
         return {"action": "interview", "to": resume.email, "subject": subject, "body": body, "projects": []}
 
     projects = project_recommendations(resume.missing_skills or [])
+    roles = role_recommendations(resume.extracted_text or "", role)
     subject = f"Update on your application: {role}"
+    role_list = "\n".join(f"- {suggestion}" for suggestion in roles)
     project_list = "\n".join(f"{index}. {idea}" for index, idea in enumerate(projects, 1))
     body = (
         f"Hi {candidate},\n\n"
         f"Thank you for applying for the {role} position. After reviewing your resume, "
         "we have decided not to move forward with your application at this time.\n\n"
-        "We encourage you to keep building your skills and portfolio. Based on the skills "
-        "that were not evident in your resume, here are some project ideas to consider:\n\n"
+        "Based on the skills listed in your resume, you may also want to explore these role types:\n\n"
+        f"{role_list}\n\n"
+        f"If you would like to apply to our company again for a {role} role in the future, "
+        "these projects could help strengthen your portfolio and demonstrate the skills we look for:\n\n"
         f"{project_list}\n\n"
         "We wish you the best with your continued learning and future applications.\n\n"
-        "Best,\n Team Codex."
+        "Best,\nTeam Codex."
     )
-    return {"action": "rejection", "to": resume.email, "subject": subject, "body": body, "projects": projects}
+    return {"action": "rejection", "to": resume.email, "subject": subject, "body": body, "roles": roles, "projects": projects}
 
 def send_email(recipient: str, subject: str, body: str) -> None:
     if not settings.smtp_host or not settings.smtp_from_email:

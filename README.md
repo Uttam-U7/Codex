@@ -2,6 +2,7 @@
 
 A React dashboard with a FastAPI backend for an organization reviewing student resumes against an open role. It follows the supplied sketches with a candidate list, match and gap breakdown, a sequential analysis queue, candidate reports, and a high-match email draft.
 
+
 ## Run locally
 
 Requires Node.js 20 or later. Start the backend services first (see below), then run the React app:
